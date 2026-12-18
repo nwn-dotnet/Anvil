@@ -58,36 +58,36 @@ namespace Anvil.API
         return false;
       }
 
+      // The reader is only needed while the object loads: a loaded object keeps no reference to it.
+      // The reader, its struct and the data buffer are released however the load ends, as NWNX does (NWNXLib/Serialize.cpp).
+      IntPtr dataPtr = Marshal.AllocHGlobal(serialized.Length);
       CResGFF resGff = new CResGFF();
       CResStruct resStruct = new CResStruct();
 
-      IntPtr dataPtr = Marshal.AllocHGlobal(serialized.Length);
-      Marshal.Copy(serialized, 0, dataPtr, serialized.Length);
-
-      void* data = (void*)dataPtr;
-
-      if (!resGff.GetDataFromPointer(data, serialized.Length, true).ToBool())
+      try
       {
+        Marshal.Copy(serialized, 0, dataPtr, serialized.Length);
+
+        // The reader does not take ownership of the buffer: it is freed below.
+        if (!resGff.GetDataFromPointer((void*)dataPtr, serialized.Length, false).ToBool())
+        {
+          return false;
+        }
+
+        resGff.InitializeForWriting();
+        if (!resGff.GetTopLevelStruct(resStruct).ToBool())
+        {
+          return false;
+        }
+
+        return deserializeAction(resGff, resStruct);
+      }
+      finally
+      {
+        resStruct.Dispose();
+        resGff.Dispose();
         Marshal.FreeHGlobal(dataPtr);
-        return false;
       }
-
-      resGff.InitializeForWriting();
-      if (!resGff.GetTopLevelStruct(resStruct).ToBool())
-      {
-        Marshal.FreeHGlobal(dataPtr);
-        return false;
-      }
-
-      if (deserializeAction(resGff, resStruct))
-      {
-        GC.SuppressFinalize(resGff);
-        GC.SuppressFinalize(resStruct);
-        return true;
-      }
-
-      Marshal.FreeHGlobal(dataPtr);
-      return false;
     }
 
     public static string ExtractLocString(this CExoLocString locStr, int nID = 0, byte gender = 0)

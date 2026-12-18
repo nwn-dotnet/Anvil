@@ -8,6 +8,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Pending Changes
 https://github.com/nwn-dotnet/Anvil/compare/v8193.37.3...HEAD
 
+### Fixed
+- Fixed a native memory leak in object deserialization (`NwItem.Deserialize`, `NwCreature.Deserialize` and the other `Deserialize` methods): the GFF reader, its struct and the data buffer were never released after a successful load.
+
 ## 8193.37.3 (NWN 8193.37-17)
 https://github.com/nwn-dotnet/Anvil/compare/v8193.37.2...v8193.37.3
 
